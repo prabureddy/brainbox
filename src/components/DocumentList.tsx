@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye } from 'lucide-react';
+import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft } from 'lucide-react';
 import { remark } from 'remark';
 import html from 'remark-html';
 
@@ -14,6 +14,7 @@ interface Document {
   summary: string;
   fileName: string;
   isCore: boolean;
+  content?: string;
 }
 
 interface DocumentContent {
@@ -27,12 +28,6 @@ interface DocumentContent {
   isCore: boolean;
 }
 
-// Core files that cannot be deleted
-const CORE_FILE_NAMES = new Set([
-  'AGENTS.md', 'SOUL.md', 'USER.md', 'MEMORY.md', 'TOOLS.md', 
-  'IDENTITY.md', 'HEARTBEAT.md', 'BOOTSTRAP.md', 'README.md', 'package.json'
-]);
-
 export default function DocumentList() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [selectedDoc, setSelectedDoc] = useState<DocumentContent | null>(null);
@@ -41,6 +36,7 @@ export default function DocumentList() {
   const [activeTab, setActiveTab] = useState<'all' | 'core' | 'created'>('all');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   
   // Create new document states
   const [isCreating, setIsCreating] = useState(false);
@@ -52,15 +48,24 @@ export default function DocumentList() {
   const [previewHtml, setPreviewHtml] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  // Mobile state
+  const [isMobile, setIsMobile] = useState(false);
+
   useEffect(() => {
     fetchDocuments();
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  // Generate preview when content changes
+  const checkMobile = () => {
+    setIsMobile(window.innerWidth < 768);
+  };
+
   useEffect(() => {
     const generatePreview = async () => {
       if (!newDocContent) {
@@ -76,7 +81,6 @@ export default function DocumentList() {
           setPreviewHtml(`<pre>${newDocContent}</pre>`);
         }
       } else {
-        // Plain text - just preserve whitespace
         setPreviewHtml(`<pre style="white-space: pre-wrap; font-family: inherit;">${newDocContent}</pre>`);
       }
     };
@@ -102,6 +106,7 @@ export default function DocumentList() {
       const data = await res.json();
       setSelectedDoc({ ...data, isCore: doc.isCore });
       setIsCreating(false);
+      if (isMobile) setSidebarOpen(false);
     } catch (error) {
       console.error('Failed to fetch document:', error);
     }
@@ -110,6 +115,7 @@ export default function DocumentList() {
   const closeDocument = () => {
     setSelectedDoc(null);
     setIsCreating(false);
+    if (isMobile) setSidebarOpen(true);
   };
 
   const deleteDocument = async (doc: Document) => {
@@ -146,7 +152,6 @@ export default function DocumentList() {
       const tags = newDocTags.split(',').map(t => t.trim()).filter(Boolean);
       const date = new Date().toISOString().split('T')[0];
       
-      // Build content with frontmatter
       let fullContent = '';
       if (newDocFormat === 'markdown') {
         fullContent = `---
@@ -171,9 +176,6 @@ ${newDocContent}`;
         fetchDocuments();
         setIsCreating(false);
         resetNewDocForm();
-        // Select the new document
-        const newDoc = documents.find(d => d.id === id) || { id, title: newDocTitle, isCore: false };
-        selectDocument({ ...newDoc, fileName: `${id}.md`, date, tags, summary: newDocSummary } as Document);
       }
     } catch (error) {
       console.error('Failed to create document:', error);
@@ -196,6 +198,7 @@ ${newDocContent}`;
     setIsCreating(true);
     setSelectedDoc(null);
     resetNewDocForm();
+    if (isMobile) setSidebarOpen(false);
   };
 
   const cancelCreating = () => {
@@ -215,15 +218,23 @@ ${newDocContent}`;
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
   };
 
+  const goBack = () => {
+    setSidebarOpen(true);
+    setSelectedDoc(null);
+    setIsCreating(false);
+  };
+
   // Get all unique tags
   const allTags = Array.from(new Set(documents.flatMap(doc => doc.tags)));
 
-  // Filter documents
+  // Filter documents - NOW SEARCHES CONTENT TOO!
   const filteredDocuments = documents.filter((doc) => {
+    const query = searchQuery.toLowerCase();
     const matchesSearch = 
-      doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      doc.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      doc.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+      doc.title.toLowerCase().includes(query) ||
+      doc.summary.toLowerCase().includes(query) ||
+      doc.tags.some(tag => tag.toLowerCase().includes(query)) ||
+      (doc.content && doc.content.toLowerCase().includes(query));
     
     const matchesTag = selectedTags.length === 0 || 
       selectedTags.some(tag => doc.tags.includes(tag));
@@ -258,10 +269,13 @@ ${newDocContent}`;
     ? 'bg-[#161b22] border-[#30363d]'
     : 'bg-gray-50 border-gray-300';
 
+  // Mobile: Show sidebar or main content
+  const showMainContent = isMobile ? !sidebarOpen : true;
+
   return (
-    <div className={`flex h-screen ${themeStyles} transition-colors`}>
+    <div className={`flex h-screen ${themeStyles} transition-colors overflow-hidden`}>
       {/* Sidebar */}
-      <aside className={`w-80 border-r ${theme === 'dark' ? 'border-[#30363d]' : 'border-gray-200'} ${sidebarStyles} flex flex-col`}>
+      <aside className={`${sidebarOpen ? 'w-80' : 'w-0'} ${isMobile ? 'absolute inset-y-0 left-0 z-50' : ''} border-r ${theme === 'dark' ? 'border-[#30363d]' : 'border-gray-200'} ${sidebarStyles} flex flex-col transition-all overflow-hidden`}>
         {/* Header */}
         <div className={`p-4 border-b ${theme === 'dark' ? 'border-[#30363d]' : 'border-gray-200'}`}>
           <div className="flex items-center justify-between mb-4">
@@ -338,13 +352,13 @@ ${newDocContent}`;
           </div>
         )}
 
-        {/* Tabs */}
+        {/* Tabs - FIXED for light theme */}
         <div className={`flex border-b ${theme === 'dark' ? 'border-[#30363d]' : 'border-gray-200'}`}>
           <button
             onClick={() => setActiveTab('all')}
-            className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
+            className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
               activeTab === 'all'
-                ? 'text-white border-b-2 border-[#58a6ff]'
+                ? 'text-white bg-[#58a6ff]'
                 : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
@@ -352,9 +366,9 @@ ${newDocContent}`;
           </button>
           <button
             onClick={() => setActiveTab('core')}
-            className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
+            className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
               activeTab === 'core'
-                ? 'text-white border-b-2 border-[#58a6ff]'
+                ? 'text-white bg-[#58a6ff]'
                 : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
@@ -362,9 +376,9 @@ ${newDocContent}`;
           </button>
           <button
             onClick={() => setActiveTab('created')}
-            className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
+            className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
               activeTab === 'created'
-                ? 'text-white border-b-2 border-[#58a6ff]'
+                ? 'text-white bg-[#58a6ff]'
                 : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
@@ -431,7 +445,17 @@ ${newDocContent}`;
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-hidden">
+      <main className={`flex-1 overflow-hidden flex flex-col ${showMainContent ? 'block' : 'hidden md:block'}`}>
+        {/* Mobile Header */}
+        {isMobile && (selectedDoc || isCreating) && (
+          <div className={`p-3 border-b ${theme === 'dark' ? 'border-[#30363d] bg-[#0d1117]' : 'border-gray-200 bg-white'} flex items-center gap-2`}>
+            <button onClick={goBack} className={`p-1 rounded ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}`}>
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <span className="text-sm font-medium">Back</span>
+          </div>
+        )}
+
         {isCreating ? (
           // Create new document view
           <div className="h-full flex flex-col">
@@ -451,11 +475,10 @@ ${newDocContent}`;
               </div>
             </div>
             
-            <div className="flex-1 flex overflow-hidden">
+            <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
               {/* Editor */}
               <div className="flex-1 flex flex-col overflow-hidden p-4">
-                {/* Title & Format */}
-                <div className="flex gap-3 mb-3">
+                <div className="flex gap-2 mb-3 flex-col sm:flex-row">
                   <input
                     type="text"
                     placeholder="Document title..."
@@ -466,15 +489,14 @@ ${newDocContent}`;
                   <select
                     value={newDocFormat}
                     onChange={(e) => setNewDocFormat(e.target.value as 'markdown' | 'text')}
-                    className={`rounded-lg px-3 py-2 text-sm border ${inputStyles}`}
+                    className={`rounded-lg px-3 py-2 text-sm border ${inputStyles} sm:w-32`}
                   >
                     <option value="markdown">Markdown</option>
                     <option value="text">Plain Text</option>
                   </select>
                 </div>
                 
-                {/* Tags & Summary */}
-                <div className="flex gap-3 mb-3">
+                <div className="flex gap-2 mb-3 flex-col sm:flex-row">
                   <input
                     type="text"
                     placeholder="Tags (comma separated)..."
@@ -491,15 +513,13 @@ ${newDocContent}`;
                   />
                 </div>
                 
-                {/* Content */}
                 <textarea
                   placeholder={newDocFormat === 'markdown' ? 'Write your markdown content here...' : 'Write your content here...'}
                   value={newDocContent}
                   onChange={(e) => setNewDocContent(e.target.value)}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm border resize-none ${inputStyles} font-mono`}
+                  className={`flex-1 rounded-lg px-3 py-2 text-sm border resize-none ${inputStyles} font-mono min-h-[200px]`}
                 />
                 
-                {/* Save Button */}
                 <div className="mt-3 flex justify-end">
                   <button
                     onClick={createNewDocument}
@@ -516,8 +536,8 @@ ${newDocContent}`;
                 </div>
               </div>
               
-              {/* Preview Panel */}
-              <div className={`w-1/2 border-l ${theme === 'dark' ? 'border-[#30363d] bg-[#0d1117]' : 'border-gray-200 bg-white'} flex flex-col`}>
+              {/* Preview Panel - hidden on mobile */}
+              <div className={`hidden lg:flex w-full xl:w-1/2 border-l ${theme === 'dark' ? 'border-[#30363d] bg-[#0d1117]' : 'border-gray-200 bg-white'} flex-col`}>
                 <div className={`p-3 border-b ${theme === 'dark' ? 'border-[#30363d]' : 'border-gray-200'}`}>
                   <div className="flex items-center gap-2">
                     <Eye className={`w-4 h-4 ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}`} />
@@ -558,7 +578,7 @@ ${newDocContent}`;
                     <p className={`mb-3 ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}`}>{selectedDoc.summary}</p>
                   )}
                   {selectedDoc.tags.length > 0 && (
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
                       {selectedDoc.tags.map((tag) => (
                         <span
                           key={tag}
@@ -577,7 +597,7 @@ ${newDocContent}`;
                 </div>
                 <button
                   onClick={closeDocument}
-                  className={`p-2 rounded-lg transition-colors ${
+                  className={`p-2 rounded-lg transition-colors ${isMobile ? 'hidden' : ''} ${
                     theme === 'dark' 
                       ? 'text-[#8b949e] hover:text-white hover:bg-[#161b22]' 
                       : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
@@ -602,7 +622,7 @@ ${newDocContent}`;
         ) : (
           // Empty state
           <div className={`h-full flex items-center justify-center ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-400'}`}>
-            <div className="text-center">
+            <div className="text-center px-4">
               <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
               <p>Select a document to view</p>
               <p className="text-sm mt-2">or click + to create a new one</p>
