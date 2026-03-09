@@ -1,12 +1,16 @@
 'use client';
 
 import { signIn, useSession, signOut } from 'next-auth/react';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { FolderOpen, Github, AlertCircle } from 'lucide-react';
 
-export default function SignIn({ searchParams }: { searchParams: { error?: string } }) {
+function SignInContent() {
   const { data: session, status } = useSession();
+  const searchParams = useSearchParams();
   const [theme] = useState<'dark' | 'light'>('dark');
+  
+  const error = searchParams?.get('error');
   
   const themeStyles = theme === 'dark' ? 'bg-[#0d1117] text-white' : 'bg-[#ffffff] text-gray-900';
   
@@ -65,12 +69,20 @@ export default function SignIn({ searchParams }: { searchParams: { error?: strin
           Only authorized users can access this application
         </p>
         
-        {searchParams?.error && (
+        {error && (
           <div className={`mt-4 p-3 rounded-lg ${theme === 'dark' ? 'bg-red-900/30 text-red-400' : 'bg-red-50 text-red-600'}`}>
-            <p className="text-sm">{searchParams.error}</p>
+            <p className="text-sm">{error === 'AccessDenied' ? 'Access denied. You are not authorized to access BrainBox.' : error}</p>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+export default function SignIn() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#0d1117] text-white flex items-center justify-center">Loading...</div>}>
+      <SignInContent />
+    </Suspense>
   );
 }
