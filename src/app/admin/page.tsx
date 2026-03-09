@@ -9,7 +9,7 @@ interface User {
   id: string;
   githubUsername: string;
   role: 'admin' | 'user';
-  createdAt: string;
+  createdAt: string | { _seconds: number } | null;
 }
 
 interface Document {
@@ -32,6 +32,21 @@ interface DocumentContent {
   content: string;
   rawContent: string;
   isCore: boolean;
+}
+
+// Helper to format Firebase timestamp
+function formatDate(dateValue: string | { _seconds: number } | null | undefined): string {
+  if (!dateValue) return 'Unknown';
+  
+  if (typeof dateValue === 'string') {
+    return new Date(dateValue).toLocaleDateString();
+  }
+  
+  if (typeof dateValue === 'object' && '_seconds' in dateValue) {
+    return new Date(dateValue._seconds * 1000).toLocaleDateString();
+  }
+  
+  return 'Unknown';
 }
 
 export default function AdminPanel() {
@@ -328,7 +343,7 @@ export default function AdminPanel() {
                       <div>
                         <p className="font-medium">{user.githubUsername}</p>
                         <p className={`text-sm ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}`}>
-                          {user.role === 'admin' ? 'Admin' : 'User'} • Added {new Date(user.createdAt).toLocaleDateString()}
+                          {user.role === 'admin' ? 'Admin' : 'User'} • Added {formatDate(user.createdAt)}
                         </p>
                       </div>
                     </div>
