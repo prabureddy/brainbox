@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     const fullContent = `---
 title: "${docTitle}"
 date: "${date}"
-tags: [${generatedTags.map(t => `"${t}"`).join(', ')}]
+tags: [${generatedTags.map((t: string) => `"${t}"`).join(', ')}]
 summary: "${content.slice(0, 150).replace(/"/g, '\\"')}${content.length > 150 ? '...' : ''}"
 ---
 
