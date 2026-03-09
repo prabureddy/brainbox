@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft, Shield, LogOut } from 'lucide-react';
+import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft, Shield, LogOut, RefreshCw } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { remark } from 'remark';
@@ -17,6 +17,7 @@ interface Document {
   fileName: string;
   isCore: boolean;
   content?: string;
+  source?: string;
 }
 
 interface DocumentContent {
@@ -35,7 +36,7 @@ export default function DocumentList() {
   const [selectedDoc, setSelectedDoc] = useState<DocumentContent | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'core' | 'created'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'core' | 'created' | 'memory'>('all');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -51,6 +52,7 @@ export default function DocumentList() {
   const [isSaving, setIsSaving] = useState(false);
   const { data: session } = useSession();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Check if user is admin
   useEffect(() => {
@@ -117,6 +119,20 @@ export default function DocumentList() {
       console.error('Failed to fetch documents:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const syncCoreFiles = async () => {
+    setIsSyncing(true);
+    try {
+      const res = await fetch('/api/documents', { method: 'PUT' });
+      if (res.ok) {
+        fetchDocuments();
+      }
+    } catch (error) {
+      console.error('Failed to sync core files:', error);
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -263,7 +279,9 @@ ${newDocContent}`;
     if (activeTab === 'core') {
       matchesTab = doc.isCore;
     } else if (activeTab === 'created') {
-      matchesTab = !doc.isCore;
+      matchesTab = !doc.isCore && doc.source !== 'memory';
+    } else if (activeTab === 'memory') {
+      matchesTab = doc.source === 'memory';
     }
     
     return matchesSearch && matchesTag && matchesTab;
@@ -397,37 +415,63 @@ ${newDocContent}`;
         )}
 
         {/* Tabs - FIXED for light theme */}
-        <div className={`flex border-b ${theme === 'dark' ? 'border-[#30363d]' : 'border-gray-200'}`}>
-          <button
-            onClick={() => setActiveTab('all')}
-            className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
-              activeTab === 'all'
-                ? 'text-white bg-[#58a6ff]'
-                : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
-            }`}
-          >
-            All ({documents.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('core')}
-            className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
-              activeTab === 'core'
-                ? 'text-white bg-[#58a6ff]'
-                : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
-            }`}
-          >
-            Core ({documents.filter(d => d.isCore).length})
-          </button>
-          <button
-            onClick={() => setActiveTab('created')}
-            className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
-              activeTab === 'created'
-                ? 'text-white bg-[#58a6ff]'
-                : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
-            }`}
-          >
-            Created ({documents.filter(d => !d.isCore).length})
-          </button>
+        <div className={`flex items-center justify-between border-b ${theme === 'dark' ? 'border-[#30363d]' : 'border-gray-200'}`}>
+          <div className="flex">
+            <button
+              onClick={() => setActiveTab('all')}
+              className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
+                activeTab === 'all'
+                  ? 'text-white bg-[#58a6ff]'
+                  : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              All ({documents.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('core')}
+              className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
+                activeTab === 'core'
+                  ? 'text-white bg-[#58a6ff]'
+                  : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              Core ({documents.filter(d => d.isCore).length})
+            </button>
+            <button
+              onClick={() => setActiveTab('memory')}
+              className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
+                activeTab === 'memory'
+                  ? 'text-white bg-[#58a6ff]'
+                  : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              Memory ({documents.filter(d => d.source === 'memory').length})
+            </button>
+            <button
+              onClick={() => setActiveTab('created')}
+              className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
+                activeTab === 'created'
+                  ? 'text-white bg-[#58a6ff]'
+                  : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              Created ({documents.filter(d => !d.isCore && d.source !== 'memory').length})
+            </button>
+          </div>
+          {activeTab === 'core' && (
+            <button
+              onClick={syncCoreFiles}
+              disabled={isSyncing}
+              className={`p-1.5 mr-1 rounded transition-colors ${
+                theme === 'dark' 
+                  ? 'text-[#8b949e] hover:text-white hover:bg-[#161b22]' 
+                  : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+              } ${isSyncing ? 'animate-spin' : ''}`}
+              title="Sync core files"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         {/* Document List */}
