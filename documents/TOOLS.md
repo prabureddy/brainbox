@@ -1,4 +1,4 @@
-# TOOLS.md - Local Notes
+# TOOLS.md - Local Notesa
 
 Skills define _how_ tools work. This file is for _your_ specifics — the stuff that's unique to your setup.
 
@@ -37,10 +37,10 @@ Things like:
 
 ### Second Brain
 
-- Location: `/home/prabu/.openclaw/workspace/second-brain/`
-- Documents: `/home/prabu/.openclaw/workspace/second-brain/documents/`
+- Location: `/home/prabu/.openclaw/workspace/brainbox/`
+- Documents: `/home/prabu/.openclaw/workspace/brainbox/documents/`
 - App URL: http://localhost:3000 (when running)
-- Run with: `cd /home/prabu/.openclaw/workspace/second-brain && npm run dev`
+- Run with: `cd /home/prabu/.openclaw/workspace/brainbox && npm run dev`
 
 ## Why Separate?
 

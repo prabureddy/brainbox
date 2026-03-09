@@ -265,9 +265,9 @@ Track your behavior and report patterns to the user:
 
 **Why it matters:** There might be a better model choice for the task. Bring data, suggest alternatives.
 
-## 🧠 BrainBox - Knowledge Management
+## 🧠 Second Brain - Knowledge Management
 
-Prabu has a **BrainBox** document system at `/home/prabu/.openclaw/workspace/brainbox/`. This is a NextJS app that displays markdown documents in a clean Obsidian x Linear style interface.
+Prabu has a **2nd Brain** document system at `/home/prabu/.openclaw/workspace/brainbox/`. This is a NextJS app that displays markdown documents in a clean Obsidian x Linear style interface.
 
 ### Document Location
 All documents live in: `/home/prabu/.openclaw/workspace/brainbox/documents/`
@@ -295,6 +295,16 @@ cd /home/prabu/.openclaw/workspace/brainbox
 npm run dev
 ```
 Then access at http://localhost:3000
+
+### GitHub Workflow (IMPORTANT - Do this for ALL projects!)
+When Prabu asks to create a project:
+1. Initialize git: `git init`
+2. Set git config (if not set): `git config user.email "prabureddy@gmail.com"` and `git config user.name "Prabu"`
+3. Add all files and commit: `git add . && git commit -m "Initial commit: [project name]"`
+4. Create private GitHub repo and push: `gh repo create [repo-name] --private --source=. --push`
+5. After ANY significant change: commit with descriptive message and push
+
+Check gh auth status first: `gh auth status`
 
 ---
 
