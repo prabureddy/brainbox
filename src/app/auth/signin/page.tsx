@@ -1,13 +1,40 @@
 'use client';
 
-import { signIn } from 'next-auth/react';
+import { signIn, useSession, signOut } from 'next-auth/react';
 import { useState } from 'react';
-import { FolderOpen, Github } from 'lucide-react';
+import { FolderOpen, Github, AlertCircle } from 'lucide-react';
 
-export default function SignIn() {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+export default function SignIn({ searchParams }: { searchParams: { error?: string } }) {
+  const { data: session, status } = useSession();
+  const [theme] = useState<'dark' | 'light'>('dark');
   
   const themeStyles = theme === 'dark' ? 'bg-[#0d1117] text-white' : 'bg-[#ffffff] text-gray-900';
+  
+  // If already signed in, show access denied or redirect
+  if (session) {
+    return (
+      <div className={`min-h-screen flex items-center justify-center ${themeStyles} transition-colors`}>
+        <div className={`max-w-md w-full mx-4 p-8 rounded-xl border ${theme === 'dark' ? 'border-[#30363d] bg-[#161b22]' : 'border-gray-200 bg-white'}`}>
+          <div className="text-center mb-6">
+            <AlertCircle className="w-16 h-16 mx-auto mb-4 text-red-400" />
+            <h2 className="text-xl font-bold mb-2">Access Denied</h2>
+            <p className={theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}>
+              You are not authorized to access BrainBox. Please contact the administrator.
+            </p>
+            <p className={`text-sm mt-4 ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}`}>
+              Signed in as: {session.user?.name}
+            </p>
+          </div>
+          <button
+            onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+            className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg font-medium bg-red-600 text-white hover:bg-red-700 transition-colors"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    );
+  }
   
   return (
     <div className={`min-h-screen flex items-center justify-center ${themeStyles} transition-colors`}>
@@ -17,7 +44,7 @@ export default function SignIn() {
             <FolderOpen className="w-12 h-12 text-[#58a6ff]" />
           </div>
           <h1 className={`text-2xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>BrainBox</h1>
-          <p className={`text-sm ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}`}>
+          <p className={theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}>
             Sign in to access your knowledge base
           </p>
         </div>
@@ -37,6 +64,12 @@ export default function SignIn() {
         <p className={`text-xs text-center mt-6 ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-400'}`}>
           Only authorized users can access this application
         </p>
+        
+        {searchParams?.error && (
+          <div className={`mt-4 p-3 rounded-lg ${theme === 'dark' ? 'bg-red-900/30 text-red-400' : 'bg-red-50 text-red-600'}`}>
+            <p className="text-sm">{searchParams.error}</p>
+          </div>
+        )}
       </div>
     </div>
   );

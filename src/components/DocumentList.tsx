@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft } from 'lucide-react';
+import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft, Shield } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import Link from 'next/link';
 import { remark } from 'remark';
 import html from 'remark-html';
 
@@ -47,6 +49,24 @@ export default function DocumentList() {
   const [newDocFormat, setNewDocFormat] = useState<'markdown' | 'text'>('markdown');
   const [previewHtml, setPreviewHtml] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const { data: session } = useSession();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // Check if user is admin
+  useEffect(() => {
+    if (session?.user?.name) {
+      // For now, we'll add a simple check - you can make this more robust
+      fetch('/api/users')
+        .then(res => res.json())
+        .then(users => {
+          const currentUser = users.find((u: any) => 
+            u.githubUsername === session.user?.name?.toLowerCase()
+          );
+          setIsAdmin(currentUser?.role === 'admin');
+        })
+        .catch(() => setIsAdmin(false));
+    }
+  }, [session]);
 
   // Mobile state
   const [isMobile, setIsMobile] = useState(false);
@@ -284,6 +304,19 @@ ${newDocContent}`;
               <h1 className="text-lg font-semibold">BrainBox</h1>
             </div>
             <div className="flex items-center gap-1">
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className={`p-2 rounded-lg transition-colors ${
+                    theme === 'dark' 
+                      ? 'text-[#8b949e] hover:text-white hover:bg-[#161b22]' 
+                      : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                  }`}
+                  title="Admin Panel"
+                >
+                  <Shield className="w-4 h-4" />
+                </Link>
+              )}
               <button
                 onClick={startCreating}
                 className={`p-2 rounded-lg transition-colors ${
