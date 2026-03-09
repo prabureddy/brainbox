@@ -69,17 +69,35 @@ export default function AdminPanel() {
       const data = await res.json();
       setUsers(data);
       
-      // Check if current user is admin
+      // Get current GitHub username
+      const githubUsername = session?.user?.name?.toLowerCase() || '';
+      
+      // Check if user is in allowed list
       const currentUser = data.find((u: User) => 
-        u.githubUsername === session?.user?.name?.toLowerCase()
+        u.githubUsername === githubUsername
       );
       
-      if (!currentUser || currentUser.role !== 'admin') {
+      // Allow access if:
+      // 1. User is in Firebase AND has admin role
+      // 2. OR user matches the FIRST_ADMIN env var (for initial setup)
+      const firstAdmin = process.env.NEXT_PUBLIC_FIRST_ADMIN?.toLowerCase();
+      const isFirstAdmin = firstAdmin && githubUsername === firstAdmin;
+      
+      if (!currentUser && !isFirstAdmin) {
+        router.push('/');
+      }
+      // If user exists but is not admin, still redirect (only admins can access)
+      else if (currentUser && currentUser.role !== 'admin' && !isFirstAdmin) {
         router.push('/');
       }
     } catch (err) {
       console.error('Error:', err);
-      router.push('/');
+      // On error, allow if they're the first admin
+      const firstAdmin = process.env.NEXT_PUBLIC_FIRST_ADMIN?.toLowerCase();
+      const githubUsername = session?.user?.name?.toLowerCase() || '';
+      if (firstAdmin !== githubUsername) {
+        router.push('/');
+      }
     } finally {
       setLoading(false);
     }

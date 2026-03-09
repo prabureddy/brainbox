@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft, Shield } from 'lucide-react';
-import { useSession } from 'next-auth/react';
+import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft, Shield, LogOut } from 'lucide-react';
+import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { remark } from 'remark';
 import html from 'remark-html';
@@ -337,6 +337,17 @@ ${newDocContent}`;
                 }`}
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+              <button
+                onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+                className={`p-2 rounded-lg transition-colors ${
+                  theme === 'dark' 
+                    ? 'text-[#8b949e] hover:text-red-400 hover:bg-[#161b22]' 
+                    : 'text-gray-500 hover:text-red-500 hover:bg-gray-100'
+                }`}
+                title="Sign out"
+              >
+                <LogOut className="w-4 h-4" />
               </button>
             </div>
           </div>
