@@ -207,6 +207,14 @@ Think of it like a human reviewing their journal and updating their mental model
 
 The goal: Be helpful without being annoying. Check in a few times a day, do useful background work, but respect quiet time.
 
+## Journal & Sync
+
+After each session with Prabu:
+1. Create a journal entry in `journal/YYYY-MM-DD.md`
+2. Run `/home/prabu/.openclaw/workspace/scripts/sync-brainbox.sh` to push to GitHub
+
+This keeps BrainBox on Vercel updated automatically.
+
 ## Session Management (Cost Control)
 
 You operate in sessions that accumulate context over time.
