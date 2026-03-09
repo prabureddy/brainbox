@@ -11,26 +11,24 @@ export const authOptions: NextAuthOptions = {
   ],
   pages: {
     signIn: '/auth/signin',
-    error: '/auth/error',
+    error: '/auth/signin',
   },
   callbacks: {
     async signIn({ user }) {
-      // Get the GitHub username from the email or name
-      const githubUsername = user.name?.toLowerCase() || '';
+      const githubUsername = (user.name || '').toLowerCase();
       
       // Check if user is allowed
-      const { allowed, role } = await isUserAllowed(githubUsername);
+      const { allowed } = await isUserAllowed(githubUsername);
       
       if (!allowed) {
         return false;
       }
       
-      // Store role in token for later use
       return true;
     },
     async jwt({ token, user }) {
       if (user) {
-        const githubUsername = user.name?.toLowerCase() || '';
+        const githubUsername = (user.name || '').toLowerCase();
         const { allowed, role } = await isUserAllowed(githubUsername);
         token.role = role;
         token.allowed = allowed;

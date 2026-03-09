@@ -2,12 +2,19 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export function middleware(request: NextRequest) {
-  // Only protect non-auth routes
-  if (request.nextUrl.pathname.startsWith('/api/auth')) {
+  const pathname = request.nextUrl.pathname;
+  
+  // Allow auth routes
+  if (pathname.startsWith('/api/auth') || pathname.startsWith('/auth/')) {
     return NextResponse.next();
   }
   
-  if (request.nextUrl.pathname.startsWith('/auth/')) {
+  // Allow static files and Next.js internals
+  if (
+    pathname.startsWith('/_next/') ||
+    pathname.startsWith('/static/') ||
+    pathname.includes('.')
+  ) {
     return NextResponse.next();
   }
   

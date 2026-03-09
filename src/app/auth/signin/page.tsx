@@ -50,7 +50,7 @@ export default function SignIn({ searchParams }: { searchParams: { error?: strin
         </div>
         
         <button
-          onClick={() => signIn('github', { callbackUrl: '/' })}
+          onClick={() => signIn('github', { callbackUrl: `${window.location.origin}/` })}
           className={`w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${
             theme === 'dark' 
               ? 'bg-[#238636] hover:bg-[#2ea043] text-white' 
