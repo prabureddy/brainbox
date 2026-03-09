@@ -281,7 +281,7 @@ ${newDocContent}`;
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <FolderOpen className="w-5 h-5 text-[#58a6ff]" />
-              <h1 className="text-lg font-semibold">2nd Brain</h1>
+              <h1 className="text-lg font-semibold">BrainBox</h1>
             </div>
             <div className="flex items-center gap-1">
               <button

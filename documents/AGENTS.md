@@ -265,12 +265,12 @@ Track your behavior and report patterns to the user:
 
 **Why it matters:** There might be a better model choice for the task. Bring data, suggest alternatives.
 
-## 🧠 Second Brain - Knowledge Management
+## 🧠 BrainBox - Knowledge Management
 
-Prabu has a **2nd Brain** document system at `/home/prabu/.openclaw/workspace/second-brain/`. This is a NextJS app that displays markdown documents in a clean Obsidian x Linear style interface.
+Prabu has a **BrainBox** document system at `/home/prabu/.openclaw/workspace/brainbox/`. This is a NextJS app that displays markdown documents in a clean Obsidian x Linear style interface.
 
 ### Document Location
-All documents live in: `/home/prabu/.openclaw/workspace/second-brain/documents/`
+All documents live in: `/home/prabu/.openclaw/workspace/brainbox/documents/`
 
 ### Document Format
 Each document uses YAML frontmatter:
@@ -291,7 +291,7 @@ After each session with Prabu:
 
 ### Running the App
 ```bash
-cd /home/prabu/.openclaw/workspace/second-brain
+cd /home/prabu/.openclaw/workspace/brainbox
 npm run dev
 ```
 Then access at http://localhost:3000

@@ -16,7 +16,7 @@ export default function SignIn() {
           <div className="flex justify-center mb-4">
             <FolderOpen className="w-12 h-12 text-[#58a6ff]" />
           </div>
-          <h1 className={`text-2xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>2nd Brain</h1>
+          <h1 className={`text-2xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>BrainBox</h1>
           <p className={`text-sm ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'}`}>
             Sign in to access your knowledge base
           </p>

@@ -1,17 +1,17 @@
 ---
-title: "Welcome to Your 2nd Brain"
+title: "Welcome to Your BrainBox"
 date: "2026-03-08"
 tags: ["meta", "introduction"]
 summary: "An introduction to your second brain system"
 ---
 
-# Welcome to Your 2nd Brain 🎯
+# Welcome to Your BrainBox 🎯
 
 This is your personal knowledge management system - a hybrid of **Obsidian** (markdown-based, interconnected notes) and **Linear** (clean, modern UI).
 
 ## How It Works
 
-1. **Documents Folder**: All markdown files in `/home/prabu/.openclaw/workspace/second-brain/documents/` appear here
+1. **Documents Folder**: All markdown files in `/home/prabu/.openclaw/workspace/brainbox/documents/` appear here
 2. **Daily Journal**: Each day gets a journal entry documenting our discussions
 3. **Concept Notes**: Important concepts we discuss get their own documents
 
