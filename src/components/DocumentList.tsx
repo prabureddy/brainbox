@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft, Shield, LogOut } from 'lucide-react';
+import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Menu, ChevronLeft, Shield, LogOut, Sparkles, Zap } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { remark } from 'remark';
@@ -52,6 +52,19 @@ export default function DocumentList() {
   const [isSaving, setIsSaving] = useState(false);
   const { data: session } = useSession();
   const [isAdmin, setIsAdmin] = useState(false);
+
+  // AI Summarization state
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [summaryType, setSummaryType] = useState<'ai' | 'extractive' | null>(null);
+
+  // Quick capture modal state
+  const [showQuickCapture, setShowQuickCapture] = useState(false);
+  const [quickContent, setQuickContent] = useState('');
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickTags, setQuickTags] = useState('');
+  const [isQuickSaving, setIsQuickSaving] = useState(false);
+  const [autoTag, setAutoTag] = useState(true);
 
   // Check if user is admin
   useEffect(() => {
@@ -157,6 +170,74 @@ export default function DocumentList() {
       }
     } catch (error) {
       console.error('Failed to delete document:', error);
+    }
+  };
+
+  // AI Summarize document
+  const summarizeDocument = async (content: string) => {
+    setIsSummarizing(true);
+    setAiSummary(null);
+    setSummaryType(null);
+    
+    try {
+      const res = await fetch('/api/summarize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, useAI: true })
+      });
+      
+      const data = await res.json();
+      if (data.summary) {
+        setAiSummary(data.summary);
+        setSummaryType(data.summaryType);
+      } else {
+        alert(data.error || 'Failed to summarize');
+      }
+    } catch (error) {
+      console.error('Summarize error:', error);
+      alert('Failed to summarize document');
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
+  // Quick capture - save note fast
+  const quickCapture = async () => {
+    if (!quickContent.trim()) {
+      alert('Please enter some content');
+      return;
+    }
+    
+    setIsQuickSaving(true);
+    
+    try {
+      const res = await fetch('/api/quick-capture', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          content: quickContent,
+          title: quickTitle || undefined,
+          tags: quickTags ? quickTags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
+          autoTag
+        })
+      });
+      
+      const data = await res.json();
+      if (data.success) {
+        fetchDocuments();
+        setShowQuickCapture(false);
+        setQuickContent('');
+        setQuickTitle('');
+        setQuickTags('');
+        alert(`Saved as "${data.id}" with tags: ${data.tags.join(', ') || 'none'}`);
+      } else {
+        alert(data.error || 'Failed to save note');
+      }
+    } catch (error) {
+      console.error('Quick capture error:', error);
+      alert('Failed to save note');
+    } finally {
+      setIsQuickSaving(false);
     }
   };
 
@@ -665,6 +746,62 @@ ${newDocContent}`;
                   <X className="w-5 h-5" />
                 </button>
               </div>
+              
+              {/* AI Summarize Button */}
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => selectedDoc && summarizeDocument(selectedDoc.rawContent || selectedDoc.content.replace(/<[^>]*>/g, ''))}
+                  disabled={isSummarizing}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    isSummarizing
+                      ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
+                      : theme === 'dark'
+                        ? 'bg-[#238636] hover:bg-[#2ea043] text-white'
+                        : 'bg-green-600 hover:bg-green-700 text-white'
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {isSummarizing ? 'Summarizing...' : 'AI Summary'}
+                </button>
+                
+                {/* Quick Capture Button */}
+                <button
+                  onClick={() => setShowQuickCapture(true)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    theme === 'dark'
+                      ? 'bg-[#161b22] hover:bg-[#30363d] text-[#c9d1d9] border border-[#30363d]'
+                      : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-300'
+                  }`}
+                >
+                  <Zap className="w-4 h-4" />
+                  Quick Note
+                </button>
+              </div>
+              
+              {/* AI Summary Display */}
+              {aiSummary && (
+                <div className={`mt-4 p-4 rounded-lg border ${
+                  theme === 'dark' 
+                    ? 'bg-[#161b22] border-[#30363d]' 
+                    : 'bg-gray-50 border-gray-200'
+                }`}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Sparkles className="w-4 h-4 text-[#58a6ff]" />
+                    <span className={`text-sm font-medium ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+                      AI Summary {summaryType === 'ai' ? '(AI)' : '(Extractive)'}
+                    </span>
+                  </div>
+                  <p className={`text-sm ${theme === 'dark' ? 'text-[#c9d1d9]' : 'text-gray-700'}`}>
+                    {aiSummary}
+                  </p>
+                  <button
+                    onClick={() => setAiSummary(null)}
+                    className={`mt-2 text-xs ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-500'} hover:underline`}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="flex-1 overflow-y-auto p-6">
@@ -685,6 +822,113 @@ ${newDocContent}`;
               <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
               <p>Select a document to view</p>
               <p className="text-sm mt-2">or click + to create a new one</p>
+              
+              {/* Quick Note button in empty state */}
+              <button
+                onClick={() => setShowQuickCapture(true)}
+                className={`mt-6 flex items-center gap-2 mx-auto px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  theme === 'dark'
+                    ? 'bg-[#238636] hover:bg-[#2ea043] text-white'
+                    : 'bg-green-600 hover:bg-green-700 text-white'
+                }`}
+              >
+                <Zap className="w-4 h-4" />
+                Quick Capture
+              </button>
+            </div>
+          </div>
+        )}
+        
+        {/* Quick Capture Modal */}
+        {showQuickCapture && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+            <div className={`w-full max-w-lg rounded-xl border ${
+              theme === 'dark' 
+                ? 'bg-[#0d1117] border-[#30363d]' 
+                : 'bg-white border-gray-200'
+            } shadow-2xl`}>
+              <div className={`p-4 border-b ${theme === 'dark' ? 'border-[#30363d]' : 'border-gray-200'}`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-yellow-500" />
+                    <h2 className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+                      Quick Capture
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => setShowQuickCapture(false)}
+                    className={`p-1 rounded ${theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'}`}
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+              
+              <div className="p-4 space-y-4">
+                <input
+                  type="text"
+                  placeholder="Title (optional)"
+                  value={quickTitle}
+                  onChange={(e) => setQuickTitle(e.target.value)}
+                  className={`w-full rounded-lg px-3 py-2 text-sm border ${inputStyles}`}
+                />
+                
+                <textarea
+                  placeholder="What's on your mind?"
+                  value={quickContent}
+                  onChange={(e) => setQuickContent(e.target.value)}
+                  className={`w-full rounded-lg px-3 py-2 text-sm border resize-none ${inputStyles} min-h-[120px]`}
+                  autoFocus
+                />
+                
+                <input
+                  type="text"
+                  placeholder="Tags (optional, comma separated)"
+                  value={quickTags}
+                  onChange={(e) => setQuickTags(e.target.value)}
+                  className={`w-full rounded-lg px-3 py-2 text-sm border ${inputStyles}`}
+                />
+                
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="autoTag"
+                    checked={autoTag}
+                    onChange={(e) => setAutoTag(e.target.checked)}
+                    className="w-4 h-4 rounded"
+                  />
+                  <label htmlFor="autoTag" className={`text-sm ${theme === 'dark' ? 'text-[#8b949e]' : 'text-gray-600'}`}>
+                    Auto-detect tags from content
+                  </label>
+                </div>
+                
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    onClick={() => setShowQuickCapture(false)}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      theme === 'dark'
+                        ? 'text-[#8b949e] hover:text-white hover:bg-[#161b22]'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    }`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={quickCapture}
+                    disabled={isQuickSaving || !quickContent.trim()}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      isQuickSaving || !quickContent.trim()
+                        ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
+                        : theme === 'dark'
+                          ? 'bg-[#238636] hover:bg-[#2ea043] text-white'
+                          : 'bg-green-600 hover:bg-green-700 text-white'
+                    }`}
+                  >
+                    <Zap className="w-4 h-4" />
+                    {isQuickSaving ? 'Saving...' : 'Save Note'}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
