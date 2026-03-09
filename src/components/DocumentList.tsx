@@ -264,7 +264,7 @@ ${newDocContent}`;
     if (activeTab === 'core') {
       matchesTab = doc.isCore;
     } else if (activeTab === 'created') {
-      matchesTab = !doc.isCore && doc.source !== 'memory';
+      matchesTab = doc.source === 'created';
     } else if (activeTab === 'memory') {
       matchesTab = doc.source === 'memory';
     }
@@ -440,7 +440,7 @@ ${newDocContent}`;
                   : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
               }`}
             >
-              Created ({documents.filter(d => !d.isCore && d.source !== 'memory').length})
+              Created ({documents.filter(d => d.source === 'created').length})
             </button>
           </div>
         </div>

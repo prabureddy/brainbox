@@ -5,8 +5,8 @@ import { NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rate-limit';
 
 const documentsDirectory = path.join(process.cwd(), 'documents');
-const workspaceRoot = path.join(process.cwd(), '..');
-const memoryDirectory = path.join(workspaceRoot, 'memory');
+const coreDirectory = path.join(documentsDirectory, 'core');
+const memoryDirectory = path.join(documentsDirectory, 'memory');
 
 const CORE_FILE_NAMES = new Set([
   'AGENTS.md', 'SOUL.md', 'USER.md', 'MEMORY.md', 'TOOLS.md', 
@@ -26,18 +26,18 @@ export async function GET(request: Request) {
   try {
     const allDocuments: any[] = [];
 
-    // Fetch core files from workspace root
-    if (fs.existsSync(workspaceRoot)) {
-      const fileNames = fs.readdirSync(workspaceRoot);
+    // Fetch core files from documents/core/
+    if (fs.existsSync(coreDirectory)) {
+      const fileNames = fs.readdirSync(coreDirectory);
       fileNames
-        .filter((fileName) => fileName.endsWith('.md') && CORE_FILE_NAMES.has(fileName))
+        .filter((fileName) => fileName.endsWith('.md'))
         .forEach((fileName) => {
-          const fullPath = path.join(workspaceRoot, fileName);
+          const fullPath = path.join(coreDirectory, fileName);
           const fileContents = fs.readFileSync(fullPath, 'utf8');
           const { data, content } = matter(fileContents);
           
           allDocuments.push({
-            id: fileName.replace(/\.md$/, ''),
+            id: `core-${fileName.replace(/\.md$/, '')}`,
             title: data.title || fileName.replace(/\.md$/, ''),
             date: data.date || new Date().toISOString().split('T')[0],
             tags: data.tags || [],
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
         });
     }
 
-    // Fetch from memory directory
+    // Fetch memory files from documents/memory/
     if (fs.existsSync(memoryDirectory)) {
       const memoryFiles = fs.readdirSync(memoryDirectory);
       memoryFiles
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
         });
     }
 
-    // Fetch from documents directory (user-created docs)
+    // Fetch user-created docs from documents/ (excluding core and memory subdirs)
     if (fs.existsSync(documentsDirectory)) {
       const fileNames = fs.readdirSync(documentsDirectory);
       fileNames
@@ -83,9 +83,6 @@ export async function GET(request: Request) {
           const fullPath = path.join(documentsDirectory, fileName);
           const fileContents = fs.readFileSync(fullPath, 'utf8');
           const { data, content } = matter(fileContents);
-          
-          // Skip if it's a core file (already loaded from workspace)
-          if (CORE_FILE_NAMES.has(fileName)) return;
           
           allDocuments.push({
             id: fileName.replace(/\.md$/, ''),
@@ -96,7 +93,7 @@ export async function GET(request: Request) {
             fileName,
             isCore: false,
             content,
-            source: 'documents',
+            source: 'created',
           });
         });
     }
