@@ -15,16 +15,40 @@ export const authOptions: NextAuthOptions = {
   },
   callbacks: {
     async signIn({ user }) {
-      const githubUsername = (user.name || '').toLowerCase();
+      // Get username - try multiple sources
+      const githubUsername = (
+        user.name?.toLowerCase() || 
+        user.email?.split('@')[0].toLowerCase() || 
+        ''
+      ).trim();
       
-      // Check if user is allowed
-      const { allowed } = await isUserAllowed(githubUsername);
+      console.log('Sign in attempt for:', githubUsername);
       
-      if (!allowed) {
-        return false;
+      // Allow FIRST_ADMIN to always sign in (for initial setup)
+      const firstAdmin = process.env.NEXT_PUBLIC_FIRST_ADMIN?.toLowerCase();
+      if (firstAdmin && githubUsername === firstAdmin) {
+        console.log('Allowing first admin:', firstAdmin);
+        return true;
       }
       
-      return true;
+      // Check if user is allowed in Firebase
+      try {
+        const { allowed } = await isUserAllowed(githubUsername);
+        
+        if (!allowed) {
+          console.log('User not allowed:', githubUsername);
+          return false;
+        }
+        
+        return true;
+      } catch (error) {
+        console.error('Error checking user:', error);
+        // If Firebase is down, allow first admin as fallback
+        if (firstAdmin && githubUsername === firstAdmin) {
+          return true;
+        }
+        return false;
+      }
     },
     async jwt({ token, user }) {
       if (user) {
