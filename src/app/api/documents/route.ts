@@ -6,7 +6,7 @@ import { rateLimit } from '@/lib/rate-limit';
 
 const documentsDirectory = path.join(process.cwd(), 'documents');
 const coreDirectory = path.join(documentsDirectory, 'core');
-const memoryDirectory = path.join(documentsDirectory, 'memory');
+const journalDirectory = path.join(documentsDirectory, 'journal');
 
 const CORE_FILE_NAMES = new Set([
   'AGENTS.md', 'SOUL.md', 'USER.md', 'MEMORY.md', 'TOOLS.md', 
@@ -50,31 +50,31 @@ export async function GET(request: Request) {
         });
     }
 
-    // Fetch memory files from documents/memory/
-    if (fs.existsSync(memoryDirectory)) {
-      const memoryFiles = fs.readdirSync(memoryDirectory);
-      memoryFiles
+    // Fetch journal files from documents/journal/
+    if (fs.existsSync(journalDirectory)) {
+      const journalFiles = fs.readdirSync(journalDirectory);
+      journalFiles
         .filter((fileName) => fileName.endsWith('.md'))
         .forEach((fileName) => {
-          const fullPath = path.join(memoryDirectory, fileName);
+          const fullPath = path.join(journalDirectory, fileName);
           const fileContents = fs.readFileSync(fullPath, 'utf8');
           const { data, content } = matter(fileContents);
           
           allDocuments.push({
-            id: `memory-${fileName.replace(/\.md$/, '')}`,
+            id: `journal-${fileName.replace(/\.md$/, '')}`,
             title: data.title || fileName.replace(/\.md$/, ''),
             date: data.date || fileName.replace(/\.md$/, ''),
-            tags: data.tags || ['memory'],
-            summary: data.summary || 'Daily memory entry',
+            tags: data.tags || ['journal'],
+            summary: data.summary || 'Journal entry',
             fileName,
             isCore: false,
             content,
-            source: 'memory',
+            source: 'journal',
           });
         });
     }
 
-    // Fetch user-created docs from documents/ (excluding core and memory subdirs)
+    // Fetch user-created docs from documents/ (excluding core and journal subdirs)
     if (fs.existsSync(documentsDirectory)) {
       const fileNames = fs.readdirSync(documentsDirectory);
       fileNames

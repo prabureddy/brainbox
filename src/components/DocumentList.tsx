@@ -36,7 +36,7 @@ export default function DocumentList() {
   const [selectedDoc, setSelectedDoc] = useState<DocumentContent | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'core' | 'created' | 'memory'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'core' | 'created' | 'journal'>('all');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -265,8 +265,8 @@ ${newDocContent}`;
       matchesTab = doc.isCore;
     } else if (activeTab === 'created') {
       matchesTab = doc.source === 'created';
-    } else if (activeTab === 'memory') {
-      matchesTab = doc.source === 'memory';
+    } else if (activeTab === 'journal') {
+      matchesTab = doc.source === 'journal';
     }
     
     return matchesSearch && matchesTag && matchesTab;
@@ -423,14 +423,14 @@ ${newDocContent}`;
               Core ({documents.filter(d => d.isCore).length})
             </button>
             <button
-              onClick={() => setActiveTab('memory')}
+              onClick={() => setActiveTab('journal')}
               className={`flex-1 px-2 py-2 text-xs font-medium transition-colors ${
-                activeTab === 'memory'
+                activeTab === 'journal'
                   ? 'text-white bg-[#58a6ff]'
                   : theme === 'dark' ? 'text-[#8b949e] hover:text-white' : 'text-gray-500 hover:text-gray-900'
               }`}
             >
-              Memory ({documents.filter(d => d.source === 'memory').length})
+              Journal ({documents.filter(d => d.source === 'journal').length})
             </button>
             <button
               onClick={() => setActiveTab('created')}

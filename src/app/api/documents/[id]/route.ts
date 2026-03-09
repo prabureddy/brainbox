@@ -8,7 +8,7 @@ import { rateLimit } from '@/lib/rate-limit';
 
 const documentsDirectory = path.join(process.cwd(), 'documents');
 const coreDirectory = path.join(documentsDirectory, 'core');
-const memoryDirectory = path.join(documentsDirectory, 'memory');
+const journalDirectory = path.join(documentsDirectory, 'journal');
 
 const CORE_FILE_NAMES = new Set([
   'AGENTS.md', 'SOUL.md', 'USER.md', 'MEMORY.md', 'TOOLS.md', 
@@ -41,11 +41,11 @@ export async function GET(
       fullPath = path.join(coreDirectory, fileName);
       isCore = true;
       source = 'core';
-    } else if (id.startsWith('memory-')) {
-      // Memory file
-      const fileName = id.replace('memory-', '') + '.md';
-      fullPath = path.join(memoryDirectory, fileName);
-      source = 'memory';
+    } else if (id.startsWith('journal-')) {
+      // Journal file
+      const fileName = id.replace('journal-', '') + '.md';
+      fullPath = path.join(journalDirectory, fileName);
+      source = 'journal';
     } else {
       // Regular document
       fullPath = path.join(documentsDirectory, `${id}.md`);
@@ -99,8 +99,8 @@ export async function DELETE(
     
     let fullPath: string;
     
-    if (id.startsWith('core-') || id.startsWith('memory-')) {
-      return NextResponse.json({ error: 'Cannot delete core or memory files' }, { status: 403 });
+    if (id.startsWith('core-') || id.startsWith('journal-')) {
+      return NextResponse.json({ error: 'Cannot delete core or journal files' }, { status: 403 });
     }
     
     fullPath = path.join(documentsDirectory, `${id}.md`);
