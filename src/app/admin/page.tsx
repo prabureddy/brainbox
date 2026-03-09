@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { FileText, FolderOpen, Calendar, Tag, Search, X, Sun, Moon, Trash2, Plus, Save, Eye, Users, UserPlus, UserMinus, LogOut, Shield } from 'lucide-react';
+import { FileText, Sun, Moon, Plus, Users, UserPlus, UserMinus, LogOut, Shield } from 'lucide-react';
 
 interface User {
   id: string;
@@ -70,7 +70,7 @@ export default function AdminPanel() {
       setUsers(data);
       
       // Get current GitHub username
-      const githubUsername = session?.user?.name?.toLowerCase() || '';
+      const githubUsername = session?.user?.githubUsername?.toLowerCase() || '';
       
       // Check if user is in allowed list
       const currentUser = data.find((u: User) => 
@@ -137,8 +137,9 @@ export default function AdminPanel() {
       setNewUsername('');
       setNewRole('user');
       fetchUsers();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
+      setError(errorMessage);
     } finally {
       setAdding(false);
     }
