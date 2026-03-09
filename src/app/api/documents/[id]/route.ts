@@ -7,6 +7,8 @@ import { NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rate-limit';
 
 const documentsDirectory = path.join(process.cwd(), 'documents');
+const coreDirectory = path.join(documentsDirectory, 'core');
+const memoryDirectory = path.join(documentsDirectory, 'memory');
 
 const CORE_FILE_NAMES = new Set([
   'AGENTS.md', 'SOUL.md', 'USER.md', 'MEMORY.md', 'TOOLS.md', 
@@ -28,10 +30,29 @@ export async function GET(
 
   try {
     const { id } = await params;
-    const fullPath = path.join(documentsDirectory, `${id}.md`);
+    
+    let fullPath: string;
+    let isCore = false;
+    let source = 'created';
+    
+    if (id.startsWith('core-')) {
+      // Core file
+      const fileName = id.replace('core-', '') + '.md';
+      fullPath = path.join(coreDirectory, fileName);
+      isCore = true;
+      source = 'core';
+    } else if (id.startsWith('memory-')) {
+      // Memory file
+      const fileName = id.replace('memory-', '') + '.md';
+      fullPath = path.join(memoryDirectory, fileName);
+      source = 'memory';
+    } else {
+      // Regular document
+      fullPath = path.join(documentsDirectory, `${id}.md`);
+    }
     
     if (!fs.existsSync(fullPath)) {
-      return NextResponse.json({ error: 'Document not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Document not found', path: fullPath }, { status: 404 });
     }
 
     const fileContents = fs.readFileSync(fullPath, 'utf8');
@@ -51,10 +72,12 @@ export async function GET(
       summary: data.summary || '',
       content: contentHtml,
       rawContent: content,
-      isCore: CORE_FILE_NAMES.has(`${id}.md`),
+      isCore,
+      source,
     }, { headers: { 'X-RateLimit-Remaining': remaining.toString() } });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch document' }, { status: 500 });
+    console.error('Document fetch error:', error);
+    return NextResponse.json({ error: 'Failed to fetch document', details: String(error) }, { status: 500 });
   }
 }
 
@@ -73,16 +96,17 @@ export async function DELETE(
 
   try {
     const { id } = await params;
-    const fileName = `${id}.md`;
-    const fullPath = path.join(documentsDirectory, fileName);
+    
+    let fullPath: string;
+    
+    if (id.startsWith('core-') || id.startsWith('memory-')) {
+      return NextResponse.json({ error: 'Cannot delete core or memory files' }, { status: 403 });
+    }
+    
+    fullPath = path.join(documentsDirectory, `${id}.md`);
     
     if (!fs.existsSync(fullPath)) {
       return NextResponse.json({ error: 'Document not found' }, { status: 404 });
-    }
-
-    // Check if it's a core file
-    if (CORE_FILE_NAMES.has(fileName)) {
-      return NextResponse.json({ error: 'Cannot delete core files' }, { status: 403 });
     }
 
     fs.unlinkSync(fullPath);
