@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rate-limit';
 
 const documentsDirectory = path.join(process.cwd(), 'documents');
-const workspaceRoot = '/home/prabu/.openclaw/workspace';
+const workspaceRoot = path.join(process.cwd(), '..');
 const memoryDirectory = path.join(workspaceRoot, 'memory');
 
 const CORE_FILE_NAMES = new Set([
@@ -106,7 +106,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json(allDocuments, { headers: { 'X-RateLimit-Remaining': remaining.toString() } });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch documents' }, { status: 500 });
+    console.error('Document fetch error:', error);
+    return NextResponse.json({ error: 'Failed to fetch documents', details: String(error) }, { status: 500 });
   }
 }
 
